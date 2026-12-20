@@ -22,7 +22,7 @@ function initApp() {
     onLog: (logs) => hud?.renderLog(logs),
     onFlash: (kind) => hud?.flashViewport(kind),
     onDialogue: (payload) => hud?.showDialogue(payload),
-    onLevelTransition: (targetIdx) => hud?.showLevelTransition(targetIdx),
+    onLevelTransition: (targetIdx, direction) => hud?.showLevelTransition(targetIdx, direction),
     onLevelChanged: () => hud?.render(),
     onVictory: () => hud?.openVictoryModal(),
     onDefeat: () => hud?.openDefeatModal()

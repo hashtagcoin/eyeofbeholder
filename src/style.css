@@ -1883,6 +1883,14 @@ html, body {
   color: #eef2ff;
 }
 
+.trans-btn-row {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 0.9fr 1.3fr;
+  gap: 10px;
+  align-items: stretch;
+}
+
 .victory-screen {
   display: flex;
   flex-direction: column;

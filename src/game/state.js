@@ -503,19 +503,18 @@ export class GameState {
       }
     }
 
-    // Check Descending Stairs to Level 2!
+    // Check Descending Stairs — show explicit confirmation so players choose when to descend!
     const sd = this.currentLevel.def.stairsDown;
     if (sd && this.x === sd.x && this.y === sd.y) {
-      this.triggerLevelTransition(sd.targetLevel);
+      this.triggerLevelTransition(sd.targetLevel, 'down');
       return;
     }
 
-    // Check Ascending Stairs back to Level 1
+    // NEVER auto-switch levels when walking backward onto Ascending Stairs!
+    // Require clicking the 3D staircase or pressing Space/F facing it so players NEVER exit accidentally!
     const su = this.currentLevel.def.stairsUp;
     if (su && this.x === su.x && this.y === su.y) {
-      this.switchToLevel(su.targetLevel, { x: 7, y: 3, dir: 2 });
-      this.log('ASCENDED BACK TO LEVEL 1: THE DARKMOON CATACOMBS.', 'info');
-      return;
+      this.log('STAIRS UP TO THE PREVIOUS LEVEL — CLICK THE STAIRS OR PRESS SPACE IF YOU WISH TO ASCEND.', 'info');
     }
 
     // Check Narrative Triggers!
@@ -530,14 +529,18 @@ export class GameState {
     this.cb.onHudDirty();
   }
 
-  triggerLevelTransition(targetLevelIdx) {
+  triggerLevelTransition(targetLevelIdx, direction = 'down') {
     this.paused = true;
-    if (targetLevelIdx === 1) this.quests.reachedCisterns = true;
-    if (targetLevelIdx === 2) this.quests.reachedFoundry = true;
-    if (targetLevelIdx === 3) this.quests.reachedUnderdark = true;
-    if (targetLevelIdx === 4) this.quests.reachedLevel2 = true;
-    audio.playFanfare();
-    this.cb.onLevelTransition?.(targetLevelIdx);
+    if (direction === 'down') {
+      if (targetLevelIdx === 1) this.quests.reachedCisterns = true;
+      if (targetLevelIdx === 2) this.quests.reachedFoundry = true;
+      if (targetLevelIdx === 3) this.quests.reachedUnderdark = true;
+      if (targetLevelIdx === 4) this.quests.reachedLevel2 = true;
+      audio.playFanfare();
+    } else {
+      audio.playClick();
+    }
+    this.cb.onLevelTransition?.(targetLevelIdx, direction);
   }
 
   switchToLevel(targetLevelIdx, customSpawn = null) {
@@ -628,7 +631,14 @@ export class GameState {
       }
     } else if (hit.kind === 'stairs') {
       const sd = this.currentLevel.def.stairsDown;
-      if (sd) this.triggerLevelTransition(sd.targetLevel);
+      if (sd) this.triggerLevelTransition(sd.targetLevel, 'down');
+    } else if (hit.kind === 'stairsUp') {
+      const su = this.currentLevel.def.stairsUp;
+      if (su) this.triggerLevelTransition(su.targetLevel, 'up');
+    } else if (hit.kind === 'rat') {
+      audio.playSpell('spider');
+      this.cb.getEngine()?.scareRat(hit.id);
+      this.log('A DUNGEON RAT SQUEAKS AND BOLTS INTO THE SHADOWS!', 'normal');
     }
   }
 
@@ -655,6 +665,15 @@ export class GameState {
 
     const gi = this.currentLevel.groundItems.find((g) => (g.x === this.x && g.y === this.y) || (g.x === fx && g.y === fy));
     if (gi) return this.pickupGroundItem(gi.uid);
+
+    const su = this.currentLevel.def.stairsUp;
+    if (su && ((this.x === su.x && this.y === su.y) || (fx === su.x && fy === su.y))) {
+      return this.triggerLevelTransition(su.targetLevel, 'up');
+    }
+    const sd = this.currentLevel.def.stairsDown;
+    if (sd && ((this.x === sd.x && this.y === sd.y) || (fx === sd.x && fy === sd.y))) {
+      return this.triggerLevelTransition(sd.targetLevel, 'down');
+    }
   }
 
   tryInteractDoor(door) {

@@ -335,24 +335,57 @@ export class HudController {
     this.el.dialogueOverlay.classList.remove('hidden');
   }
 
-  showLevelTransition(targetLevelIdx) {
+  showLevelTransition(targetLevelIdx, direction = 'down') {
     const targetLevel = this.state.levels[targetLevelIdx]?.def;
     const banner = document.getElementById('trans-banner');
     const btnLbl = document.getElementById('trans-btn-label');
+    const btnStay = document.getElementById('btn-trans-stay');
+
     if (banner && targetLevel?.cutscene) {
       banner.src = targetLevel.cutscene;
       banner.classList.remove('hidden');
     }
-    this.el.transEyebrow.textContent = targetLevel?.subtitle || 'DESCENDING DEEPER';
-    this.el.transTitle.textContent = targetLevel?.name || 'NEXT LEVEL';
-    this.el.transDesc.textContent = targetLevel?.transitionDesc || 'Darkness thickens as you descend deeper beneath Waterdeep.';
-    if (btnLbl) btnLbl.textContent = `ENTER ${targetLevel?.name || 'REALM'}`;
+    if (direction === 'up') {
+      this.el.transEyebrow.textContent = 'CONFIRM LEVEL RETURN';
+      this.el.transTitle.textContent = `RETURN TO ${targetLevel?.name || 'PREVIOUS LEVEL'}?`;
+      this.el.transDesc.textContent =
+        'Are you sure you wish to ascend the staircase back to the previous dungeon level? Choose STAY ON THIS LEVEL to keep exploring here.';
+      if (btnLbl) btnLbl.textContent = `ASCEND TO ${targetLevel?.name || 'PREVIOUS LEVEL'}`;
+    } else {
+      this.el.transEyebrow.textContent = targetLevel?.subtitle || 'DESCENDING DEEPER';
+      this.el.transTitle.textContent = targetLevel?.name || 'NEXT LEVEL';
+      this.el.transDesc.textContent =
+        targetLevel?.transitionDesc || 'Darkness thickens as you descend deeper beneath Waterdeep.';
+      if (btnLbl) btnLbl.textContent = `DESCEND TO ${targetLevel?.name || 'NEXT LEVEL'}`;
+    }
+
     this.el.levelTransition.classList.remove('hidden');
+
+    if (btnStay) {
+      btnStay.onclick = () => {
+        this.el.levelTransition.classList.add('hidden');
+        audio.playClick();
+        // Step safely 1 tile away from stairsDown if standing directly on it so user isn't trapped
+        const sd = this.state.currentLevel.def.stairsDown;
+        if (sd && this.state.x === sd.x && this.state.y === sd.y) {
+          this.state.y = Math.min(this.state.currentLevel.def.grid.length - 2, sd.y + 1);
+          this.state.dir = 2;
+          this.state.cb.getEngine()?.syncCameraTarget(this.state.x, this.state.y, this.state.dir);
+        }
+        this.state.paused = false;
+        this.render();
+      };
+    }
 
     this.el.btnTransContinue.onclick = () => {
       this.el.levelTransition.classList.add('hidden');
       audio.playClick();
-      this.state.switchToLevel(targetLevelIdx);
+      if (direction === 'up') {
+        // Place safely south of the destination's exit gate facing South so it never re-triggers stairsDown!
+        this.state.switchToLevel(targetLevelIdx, { x: 7, y: 3, dir: 2 });
+      } else {
+        this.state.switchToLevel(targetLevelIdx);
+      }
     };
   }
 
