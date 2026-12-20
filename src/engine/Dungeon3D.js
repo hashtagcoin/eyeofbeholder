@@ -248,11 +248,13 @@ export class Dungeon3D {
       metalness: 0.05
     });
 
-    const isSolidChar = (ch) => ch === '#' || ch === 'R' || ch === 'M' || ch === 'V';
+    const isSolidChar = (ch) => ch === '#' || ch === 'R' || ch === 'M' || ch === 'V' || ch === 'F' || ch === 'U';
     const charToWallKind = (ch) => {
       if (ch === 'R') return 'rustbrick';
       if (ch === 'M') return 'mossy';
       if (ch === 'V') return 'silver';
+      if (ch === 'F') return 'foundry';
+      if (ch === 'U') return 'underdark';
       return def.defaultWall;
     };
 
@@ -288,7 +290,7 @@ export class Dungeon3D {
             floor.position.set(wx, 0, wz);
             this.worldGroup.add(floor);
           } else {
-            this._buildStairsDown(wx, wz, x, y, def.defaultWall);
+            this._buildStairsDown(wx, wz, x, y, def.defaultWall, def.stairsDown?.label);
           }
 
           // Ceiling slab
@@ -392,7 +394,7 @@ export class Dungeon3D {
     }
   }
 
-  _buildStairsDown(wx, wz, gx, gy, wallKind) {
+  _buildStairsDown(wx, wz, gx, gy, wallKind, customLabel = null) {
     const stairGroup = new THREE.Group();
     stairGroup.position.set(wx, 0, wz);
     const stepMat = this._getWallMaterial(wallKind);
@@ -416,7 +418,7 @@ export class Dungeon3D {
       kind: 'stairs',
       x: gx,
       y: gy,
-      label: 'STAIRS DOWN TO LEVEL II: SILVER SANCTUM'
+      label: customLabel || 'STAIRS DOWN TO NEXT LEVEL'
     };
     stairGroup.add(portal);
     this.stairPortalMesh = portal;
@@ -690,6 +692,7 @@ export class Dungeon3D {
     const attackTex = this._loadTex(enemy.attackTex, true);
     const mat = new THREE.MeshStandardMaterial({
       map: idleTex,
+      color: new THREE.Color(enemy.tint !== undefined ? enemy.tint : 0xffffff),
       transparent: true,
       alphaTest: 0.18,
       roughness: 0.7,

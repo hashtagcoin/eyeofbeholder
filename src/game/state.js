@@ -265,10 +265,16 @@ export class GameState {
     this.inventoryHeroIdx = null;
     this.showStatsSheet = false;
 
-    // Story & Quest flags
+    // Story & Quest flags (Full 5-Act Campaign: The Shattered Crown of Darkmoon)
     this.quests = {
       drowResolved: false,
       keirgarFreed: false,
+      morvathSpoken: false,
+      reachedCisterns: false,
+      reachedFoundry: false,
+      grimrockSpoken: false,
+      reachedUnderdark: false,
+      seraSpoken: false,
       amberFreed: false,
       reachedLevel2: false,
       malakorConfronted: false,
@@ -526,7 +532,10 @@ export class GameState {
 
   triggerLevelTransition(targetLevelIdx) {
     this.paused = true;
-    this.quests.reachedLevel2 = true;
+    if (targetLevelIdx === 1) this.quests.reachedCisterns = true;
+    if (targetLevelIdx === 2) this.quests.reachedFoundry = true;
+    if (targetLevelIdx === 3) this.quests.reachedUnderdark = true;
+    if (targetLevelIdx === 4) this.quests.reachedLevel2 = true;
     audio.playFanfare();
     this.cb.onLevelTransition?.(targetLevelIdx);
   }
@@ -539,6 +548,9 @@ export class GameState {
     this.dir = sp.dir;
     this.paused = false;
     this.revealAround(this.x, this.y);
+    if (this.currentLevel.def.music) {
+      audio.setTrack(this.currentLevel.def.music);
+    }
     const engine = this.cb.getEngine();
     if (engine) {
       engine.buildLevel(this.currentLevel);
@@ -958,6 +970,139 @@ export class GameState {
       return;
     }
 
+    if (dialogueId === 'cisterns_intro_cutscene') {
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/sunken_cisterns.jpg',
+        text:
+          'ACT II — THE SUNKEN CISTERNS. COLD TEAL MIST CURLS ABOVE ANCIENT FLOODED AQUEDUCTS. SOMEWHERE AHEAD, THE BLIND ORACLE MORVATH WATCHES THROUGH THE DARKNESS, KEEPER OF THE LOST PROPHECY OF DARKMOON.',
+        choices: [
+          {
+            label: 'CONTINUE INTO THE CISTERNS',
+            action: () => {
+              this.closeDialogue();
+              this.log('EXPLORE THE AQUEDUCTS AND FIND ELDER MORVATH.', 'info');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    if (dialogueId === 'morvath_oracle') {
+      this.quests.morvathSpoken = true;
+      const npc = this.currentLevel.npcs.find((n) => n.id === 'elder_morvath');
+      if (npc) npc.freed = true;
+      this.cb.getEngine()?.removeNpcSprite('elder_morvath');
+      this.giveItemToParty('frost_orb_relic');
+      this.awardPartyXp(500);
+      audio.playSpell('holy');
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/sunken_cisterns.jpg',
+        text:
+          'ELDER MORVATH RAISES HIS GLOWING LANTERN STAFF. "I HAVE SEEN YOUR COMING IN THE RIPPLES. MALAKOR STOLE THE DWARVEN CROWN OF DARKMOON TO UNSEAL THE BEHOLDER. TAKE THIS ORB OF WINTER LORE, PULL THE FLOODGATE WHEEL, AND DESCEND INTO THE BLOODSTONE FOUNDRY!"',
+        choices: [
+          {
+            label: 'ACCEPT THE ORB & BLESSING',
+            action: () => {
+              this.buffs.ward = 60;
+              this.closeDialogue();
+              this.log('RECEIVED ORB OF WINTER LORE & ORACLE WARD! (+500 XP)', 'gold');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    if (dialogueId === 'foundry_intro_cutscene') {
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/bloodstone_foundry.jpg',
+        text:
+          'ACT III — THE BLOODSTONE FOUNDRY. RIVERS OF MOLTEN SLAG ROAR BENEATH IRON BRIDGES. THANE GRIMROCK\'S ANCIENT FORGES NOW BURN WITH MALAKOR\'S CURSE, GUARDED BY THE BRONZE ANVIL COLOSSUS!',
+        choices: [
+          {
+            label: 'BRAVE THE FURNACE HALL',
+            action: () => {
+              this.closeDialogue();
+              this.log('FIND THANE GRIMROCK & RECLAIM THE CROWN OF DARKMOON!', 'info');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    if (dialogueId === 'grimrock_forge') {
+      this.quests.grimrockSpoken = true;
+      const npc = this.currentLevel.npcs.find((n) => n.id === 'thane_grimrock');
+      if (npc) npc.freed = true;
+      this.cb.getEngine()?.removeNpcSprite('thane_grimrock');
+      this.giveItemToParty('forge_warhammer');
+      this.awardPartyXp(650);
+      audio.playFanfare();
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/bloodstone_foundry.jpg',
+        text:
+          'THANE GRIMROCK SLAMS HIS SOOTY FIST AGAINST HIS CHEST. "BY MORADIN\'S ANVIL, REAL HEROES! MY GOLEMS HAVE GONE MAD UNDER MALAKOR\'S SPELL. WIELD THIS BLOODSTONE WARHAMMER +4, CRUSH THE BRONZE COLOSSUS, AND CLAIM THE CROWN IN THE EAST VAULT!"',
+        choices: [
+          {
+            label: 'FOR THE DWARVEN CLANS!',
+            action: () => {
+              this.buffs.bless = 60;
+              this.closeDialogue();
+              this.log('RECEIVED BLOODSTONE WARHAMMER +4! (+650 XP)', 'gold');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    if (dialogueId === 'underdark_intro_cutscene') {
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/underdark_citadel.jpg',
+        text:
+          'ACT IV — THE SPIDERWEB UNDERDARK. OBSIDIAN SPIRES RISE THROUGH BIOLUMINESCENT VIOLET MIST. THE ILLITHID MIND FLAYERS HAVE ENSLAVED HOUSE DARKMOON—ONLY REBEL SCOUT SERA VAELEN HOLDS THE KEY TO THE SILVER SANCTUM.',
+        choices: [
+          {
+            label: 'STEP INTO THE WEB CITADEL',
+            action: () => {
+              this.closeDialogue();
+              this.log('LOCATE SERA VAELEN AND UNSEAL THE SANCTUM PORTAL!', 'info');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
+    if (dialogueId === 'sera_rebel') {
+      this.quests.seraSpoken = true;
+      const npc = this.currentLevel.npcs.find((n) => n.id === 'sera_vaelen');
+      if (npc) npc.freed = true;
+      this.cb.getEngine()?.removeNpcSprite('sera_vaelen');
+      this.giveItemToParty('viper_crossbow');
+      this.giveItemToParty('scroll_meteor');
+      this.awardPartyXp(750);
+      audio.playFanfare();
+      this.cb.onDialogue({
+        cutscene: '/assets/cutscenes/underdark_citadel.jpg',
+        text:
+          'SERA VAELEN LOWERS HER HOOD, VIOLET EYES GLEAMING. "NOT ALL DROW SERVE THE BEHOLDER. TAKE THIS VIPERFANG CROSSBOW AND SCROLL OF METEOR SWARM. PULL THE OBSIDIAN SEAL IN THE EAST ARMORY—THEN END MALAKOR FOREVER IN THE SILVER SANCTUM!"',
+        choices: [
+          {
+            label: 'SWORN ALLIANCE',
+            action: () => {
+              this.buffs.haste = 50;
+              this.closeDialogue();
+              this.log('SERA GRANTED VIPERFANG CROSSBOW +3 & METEOR SWARM! (+750 XP)', 'gold');
+            }
+          }
+        ]
+      });
+      return;
+    }
+
     if (dialogueId === 'malakor_confrontation') {
       this.quests.malakorConfronted = true;
       audio.playSpell('arcane');
@@ -1134,9 +1279,12 @@ export class GameState {
         ? roll(def.dmgMin, def.dmgMax) + this.getHeroDmgBonus(hero)
         : roll(2, 5) + this.getHeroDmgBonus(hero);
       if (foe.undead && def && def.undeadBonus) dmg += def.undeadBonus;
-      if (d20 === 20) dmg = Math.floor(dmg * 1.6);
-
-      audio.playSwordHit(dmg >= 14);
+      if (d20 === 20) {
+        dmg = Math.floor(dmg * 1.6);
+        audio.playCrit();
+      } else {
+        audio.playSwordHit(dmg >= 14);
+      }
       hero[badgeField] = { text: `${dmg}`, color: 'green', timer: 0.95 };
       this.damageEnemy(foe, dmg, `${hero.name} STRIKES ${foe.name} FOR ${dmg} DAMAGE${d20 === 20 ? ' (CRITICAL!)' : ''}!`);
     }
@@ -1262,6 +1410,7 @@ export class GameState {
         h.baseMaxHp += 7;
         h.hp = Math.min(this.getHeroMaxHp(h), h.hp + 7);
         h.baseThac0 = Math.max(9, h.baseThac0 - 1);
+        audio.playLevelUp();
         this.log(`${h.name} GAINED LEVEL ${h.level}! (+7 MAX HP, +1 HIT)`, 'gold');
       }
     }

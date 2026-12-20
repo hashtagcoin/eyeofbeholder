@@ -336,10 +336,17 @@ export class HudController {
   }
 
   showLevelTransition(targetLevelIdx) {
-    this.el.transEyebrow.textContent = 'DESCENDING THE ANCIENT STEPS';
-    this.el.transTitle.textContent = 'LEVEL II: THE SILVER SANCTUM';
-    this.el.transDesc.textContent =
-      'Cold starlight filters across carved silver reliefs. Somewhere beyond the Mantis Guardians and the Sanctum Portcullis lurks Archmage Malakor and Xanathar, the Beholder Overlord, guarding the Darkmoon Crystal Orb.';
+    const targetLevel = this.state.levels[targetLevelIdx]?.def;
+    const banner = document.getElementById('trans-banner');
+    const btnLbl = document.getElementById('trans-btn-label');
+    if (banner && targetLevel?.cutscene) {
+      banner.src = targetLevel.cutscene;
+      banner.classList.remove('hidden');
+    }
+    this.el.transEyebrow.textContent = targetLevel?.subtitle || 'DESCENDING DEEPER';
+    this.el.transTitle.textContent = targetLevel?.name || 'NEXT LEVEL';
+    this.el.transDesc.textContent = targetLevel?.transitionDesc || 'Darkness thickens as you descend deeper beneath Waterdeep.';
+    if (btnLbl) btnLbl.textContent = `ENTER ${targetLevel?.name || 'REALM'}`;
     this.el.levelTransition.classList.remove('hidden');
 
     this.el.btnTransContinue.onclick = () => {
@@ -816,36 +823,34 @@ export class HudController {
 
     const html = `
       <div class="quest-journal">
-        <div class="quest-section-hdr">MAIN MISSION — THE BEHOLDER'S SANCTUM</div>
+        <div class="quest-section-hdr">THE SHATTERED CROWN OF DARKMOON — 5-ACT CAMPAIGN</div>
         ${stepItem(
           hasIron || q.keirgarFreed,
-          'UNLOCK THE ARMORY & CLAIM THE IRON CELL KEY (LEVEL I)',
-          'Pull the forged Iron Lever in the East Rust-Brick Garrison Barracks to raise the Armory Portcullis. Slay the Death Knights to retrieve the Iron Cell Key & Sunfire Runeblade.'
+          'ACT I — ARMORY & PRINCE KEIRGAR (LEVEL I: CATACOMBS)',
+          'Pull the Iron Lever in the Rust-Brick Barracks, claim the Iron Cell Key, and free Prince Keirgar in the Mossy Prison Cell for the Moonstone Key.'
         )}
         ${stepItem(
-          q.keirgarFreed,
-          'RESCUE PRINCE KEIRGAR FROM THE MOSSY CELL (LEVEL I)',
-          'Use the Iron Cell Key on the West Prison Gate to free Prince Keirgar. He joins your party and grants the Moonstone Sanctum Key.'
+          q.morvathSpoken,
+          'ACT II — THE BLIND ORACLE (LEVEL II: SUNKEN CISTERNS)',
+          'Brave the flooded aqueducts, seek Elder Morvath for the Orb of Winter Lore, and turn the Floodgate Wheel to reach the Foundry.'
         )}
         ${stepItem(
-          q.reachedLevel2,
-          'DESCEND INTO LEVEL II: THE SILVER SANCTUM',
-          hasMoon
-            ? 'You hold the Moonstone Sanctum Key! Unlock the North Gate at (7,2) and descend the stone staircase.'
-            : 'Bring the Moonstone Sanctum Key to the North Sanctum Gate at (7,2).'
+          q.grimrockSpoken,
+          'ACT III — THE FORGE & CROWN (LEVEL III: BLOODSTONE FOUNDRY)',
+          'Meet Thane Grimrock, wield the Bloodstone Warhammer +4, shatter the Bronze Anvil Colossus, and recover the golden Crown of Darkmoon.'
         )}
         ${stepItem(
-          q.beholderSlain,
-          'DEFEAT XANATHAR, THE BEHOLDER OVERLORD (LEVEL II)',
-          'Pull the Sanctum Lever in the East Silver Reliquary, confront Archmage Malakor, and destroy the Beholder Overlord.'
+          q.seraSpoken,
+          'ACT IV — REBEL ALLIANCE (LEVEL IV: SPIDERWEB UNDERDARK)',
+          'Ally with Sera Vaelen amidst the Illithid-haunted obsidian spires to claim the Viperfang Crossbow and unseal the Sanctum Portal.'
         )}
         ${stepItem(
-          q.orbClaimed,
-          'SEIZE THE DARKMOON CRYSTAL ORB',
-          'Claim the ancient Darkmoon Orb from the Grand Sanctum Altar to end Malakor\'s dark reign.'
+          q.beholderSlain && q.orbClaimed,
+          'ACT V — XANATHAR & THE DARKMOON ORB (LEVEL V: SILVER SANCTUM)',
+          'Rescue Amber, confront Archmage Malakor, destroy Xanathar the Beholder Overlord, and claim the Darkmoon Crystal Orb!'
         )}
 
-        <div class="quest-section-hdr" style="margin-top:12px;">SIDE CHRONICLES &amp; SECRETS</div>
+        <div class="quest-section-hdr" style="margin-top:10px;">SIDE CHRONICLES &amp; SECRETS</div>
         ${stepItem(
           q.drowResolved,
           'THE DROW PATROL CHECKPOINT',
@@ -855,13 +860,13 @@ export class HudController {
         )}
         ${stepItem(
           q.amberFreed,
-          'FREE AMBER THE ELVEN BATTLEMAGE (LEVEL II)',
-          'Explore the West Silver Stasis Vault on Level II to recruit Amber and claim a Scroll of Disintegrate.'
+          'FREE AMBER THE ELVEN BATTLEMAGE (LEVEL V)',
+          'Explore the West Silver Stasis Vault in the Silver Sanctum to recruit Amber and claim a Scroll of Disintegrate.'
         )}
         <div class="quest-stats-strip">
           <span>GOLD: <strong>${this.state.gold} GP</strong></span>
           <span>FOES SLAIN: <strong>${this.state.monstersSlain}</strong></span>
-          <span>SECRETS: <strong>${this.state.secretsFound}/1</strong></span>
+          <span>SECRETS: <strong>${this.state.secretsFound}/2</strong></span>
           <span>PARTY: <strong>${this.state.party.length}/6</strong></span>
         </div>
       </div>
@@ -982,10 +987,13 @@ export class HudController {
     const heroes = [
       { name: 'YORUTH', role: 'Dwarf Fighter (Front Row)', img: '/assets/portraits/yoruth.png', desc: 'Stalwart frontline tank wielding Dwarven Battle Axe & Darkmoon Crest Shield.' },
       { name: 'VYINDA', role: 'High Elf Paladin (Front Row)', img: '/assets/portraits/vyinda.png', desc: 'Swift dual-wielding champion armed with Blessed Mace & Silver Dagger +1.' },
-      { name: 'ANDRELA', role: 'Human Cleric (Back Row)', img: '/assets/portraits/andrela.png', desc: 'Divine healer & undead bane commanding Bless, Cure Wounds, and Turn Undead.' },
-      { name: 'BEARDMAN', role: 'Human Archmage (Back Row)', img: '/assets/portraits/aldric.png', desc: 'Master of Circles 1–6 wielding Magic Missile, Fireball, Haste, and Disintegrate.' },
+      { name: 'ANDRELA', role: 'Human Cleric (Back Row)', img: '/assets/portraits/andrela.png', desc: 'Divine healer & undead bane commanding Bless, Cure Wounds, Turn Undead & Sunbeam.' },
+      { name: 'BEARDMAN', role: 'Human Archmage (Back Row)', img: '/assets/portraits/aldric.png', desc: 'Master of Circles 1–6 wielding Magic Missile, Fireball, Cone of Cold & Meteor Swarm.' },
       { name: 'PRINCE KEIRGAR', role: 'Captive Dwarf Prince (Level I)', img: '/assets/portraits/keirgar.png', desc: 'Imprisoned in the Mossy Cell. Free him to recruit a mighty 5th warrior!' },
-      { name: 'AMBER', role: 'Captive Elven Battlemage (Level II)', img: '/assets/portraits/amber.png', desc: 'Trapped in the Silver Stasis Vault. Rescue her for arcane firepower!' }
+      { name: 'ELDER MORVATH', role: 'Blind Oracle Sage (Level II)', img: '/assets/portraits/morvath.png', desc: 'Keeper of the Sunken Cisterns prophecy. Grants the Orb of Winter Lore.' },
+      { name: 'THANE GRIMROCK', role: 'Master Forgesmith (Level III)', img: '/assets/portraits/grimrock.png', desc: 'Forgemaster of Bloodstone Foundry. Bestows the Bloodstone Warhammer +4.' },
+      { name: 'SERA VAELEN', role: 'Rebel Drow Scout (Level IV)', img: '/assets/portraits/sera.png', desc: 'Defier of the Illithids. Grants the Viperfang Crossbow +3 & Meteor Swarm.' },
+      { name: 'AMBER', role: 'Captive Elven Battlemage (Level V)', img: '/assets/portraits/amber.png', desc: 'Trapped in the Silver Stasis Vault. Rescue her for devastating arcane power!' }
     ];
     const html = `
       <div class="roster-grid">

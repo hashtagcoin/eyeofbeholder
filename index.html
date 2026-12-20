@@ -27,11 +27,11 @@
         <div class="title-menu-frame eob-panel-heavy">
           <div class="rivet tl"></div><div class="rivet tr"></div>
           <div class="rivet bl"></div><div class="rivet br"></div>
-          <button id="btn-new-game" class="eob-ornate-btn primary">
-            <span class="btn-gem"></span>
-            <span class="btn-label">DESCEND INTO DARKMOON</span>
-            <span class="btn-sub">NEW QUEST &bull; LEVELS I &amp; II</span>
-          </button>
+            <button id="btn-new-game" class="eob-ornate-btn primary">
+              <span class="btn-gem"></span>
+              <span class="btn-label">DESCEND INTO DARKMOON</span>
+              <span class="btn-sub">5-ACT EPIC CAMPAIGN &bull; 60 MONSTERS</span>
+            </button>
           <button id="btn-continue-game" class="eob-ornate-btn" disabled>
             <span class="btn-gem"></span>
             <span class="btn-label">CONTINUE EXPEDITION</span>
@@ -205,42 +205,23 @@
                   </div>
                 </div>
 
-                <!-- Paperdoll Equipment Layout (Shot 1 exact geometry!) -->
+                <!-- Realistic Carved Dark-Marble Paperdoll Equipment Layout -->
                 <div id="paperdoll-pane">
+                  <img class="paperdoll-figure-img" src="/assets/ui/inventory_figure.png" alt="Hero Figure" />
                   <svg class="paperdoll-svg" viewBox="0 0 260 330" preserveAspectRatio="xMidYMid meet">
-                    <!-- Connector lines (classic EOB crisp blue lines) -->
-                    <g stroke="#293a78" stroke-width="2.5" fill="none">
-                      <!-- Quiver to shoulder -->
+                    <!-- Delicate Antique Gold Connector Lines -->
+                    <g stroke="rgba(222, 184, 96, 0.72)" stroke-width="1.8" fill="none">
                       <polyline points="54,36 96,36 112,68" />
-                      <!-- Helmet to head -->
                       <polyline points="205,36 160,36 142,46" />
-                      <!-- Armor to chest -->
-                      <polyline points="54,110 116,110" />
-                      <!-- Amulet to neck -->
+                      <polyline points="54,110 112,110" />
                       <polyline points="205,110 165,110 144,76" />
-                      <!-- Belt left/right to waist -->
                       <polyline points="54,178 106,178" />
                       <polyline points="205,178 158,178" />
-                      <!-- Main hand to left hand -->
                       <polyline points="62,232 95,212" />
-                      <!-- Off hand to right hand -->
                       <polyline points="198,232 165,212" />
-                      <!-- Rings to left fingers -->
                       <polyline points="68,286 96,256" />
-                      <!-- Boots to feet -->
                       <polyline points="196,288 154,288" />
                     </g>
-                    <!-- Anatomical Silver-Grey Paperdoll Silhouette -->
-                    <g fill="#aeb6d4" stroke="#ffffff" stroke-width="1.5">
-                      <!-- Head -->
-                      <ellipse cx="130" cy="46" rx="16" ry="20" />
-                      <!-- Neck -->
-                      <rect x="122" y="64" width="16" height="12" rx="3" />
-                      <!-- Torso & Shoulders -->
-                      <path d="M96,80 C96,74 110,72 130,72 C150,72 164,74 164,80 L174,158 C174,166 164,170 160,164 L154,116 L151,168 L156,288 C156,296 140,296 138,288 L133,204 L127,204 L122,288 C120,296 104,296 104,288 L109,168 L106,116 L100,164 C96,170 86,166 86,158 Z" />
-                    </g>
-                    <!-- Waist belt line -->
-                    <path d="M107,168 Q130,175 153,168" stroke="#293a78" stroke-width="3" fill="none" />
                   </svg>
 
                   <!-- Equipment Slots positioned over paperdoll -->
@@ -310,12 +291,13 @@
       <div class="transition-box eob-panel-heavy">
         <div class="rivet tl"></div><div class="rivet tr"></div>
         <div class="rivet bl"></div><div class="rivet br"></div>
+        <img id="trans-banner" class="trans-banner-img" alt="Level Banner" />
         <div class="transition-eyebrow" id="trans-eyebrow">DESCENDING DEEPER</div>
-        <h2 id="trans-title">LEVEL II: THE SILVER SANCTUM</h2>
+        <h2 id="trans-title">LEVEL II: THE SUNKEN CISTERNS</h2>
         <p id="trans-desc"></p>
         <button id="btn-trans-continue" class="eob-ornate-btn primary">
           <span class="btn-gem"></span>
-          <span class="btn-label">ENTER THE SANCTUM</span>
+          <span class="btn-label" id="trans-btn-label">ENTER THE REALM</span>
         </button>
       </div>
     </div>
