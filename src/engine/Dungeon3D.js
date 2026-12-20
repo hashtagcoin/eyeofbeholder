@@ -224,6 +224,8 @@ export class Dungeon3D {
     this.projectiles = [];
     this.particles = [];
     this.billboardProps = [];
+    this.ambientPoints = null;
+    this.ambientVel = null;
     this.stairPortalMesh = null;
 
     const def = levelState.def;
@@ -392,6 +394,196 @@ export class Dungeon3D {
         this._buildEnemySprite(enemy);
       }
     }
+
+    // 9. Procedural Biome Atmospheric Details (puddles, cobwebs, moss vines, bones, crystals, lava, runes, floating motes!)
+    this._buildBiomeAtmosphere(def, grid, rows, cols, isSolidChar);
+  }
+
+  _buildBiomeAtmosphere(def, grid, rows, cols, isSolidChar) {
+    const music = def.music || 'catacombs';
+    const seedHash = (x, y, salt = 0) => {
+      const n = Math.sin(x * 127.1 + y * 311.7 + (def.id + 1) * 74.7 + salt * 19.3) * 43758.5453;
+      return n - Math.floor(n);
+    };
+
+    const decalGeo = new THREE.PlaneGeometry(TILE * 0.72, TILE * 0.72);
+    const makeDecalMat = (url, opacity = 0.92, emissive = 0x000000) =>
+      new THREE.MeshBasicMaterial({
+        map: this._loadTex(url, true),
+        transparent: true,
+        opacity,
+        depthWrite: false,
+        color: emissive ? new THREE.Color(emissive) : new THREE.Color(0xffffff)
+      });
+
+    const puddleMat = makeDecalMat('/assets/ui/env_puddle.png', 0.88);
+    const lavaMat = makeDecalMat('/assets/ui/env_lava.png', 0.95);
+    const runesMat = makeDecalMat('/assets/ui/env_runes.png', 0.86);
+    const mushMat = makeDecalMat('/assets/ui/env_mushrooms.png', 0.92);
+
+    const webMat = new THREE.MeshBasicMaterial({
+      map: this._loadTex('/assets/ui/env_cobweb.png', true),
+      transparent: true,
+      opacity: 0.72,
+      alphaTest: 0.08,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const vineMat = new THREE.MeshStandardMaterial({
+      map: this._loadTex('/assets/ui/env_moss_vine.png', true),
+      transparent: true,
+      alphaTest: 0.16,
+      roughness: 0.9,
+      side: THREE.DoubleSide
+    });
+    const bonesMat = new THREE.MeshStandardMaterial({
+      map: this._loadTex('/assets/ui/env_bones.png', true),
+      transparent: true,
+      alphaTest: 0.16,
+      roughness: 0.85,
+      side: THREE.DoubleSide
+    });
+    const crystalMat = new THREE.MeshBasicMaterial({
+      map: this._loadTex('/assets/ui/env_crystal.png', true),
+      transparent: true,
+      alphaTest: 0.14,
+      side: THREE.DoubleSide
+    });
+
+    for (let y = 1; y < rows - 1; y++) {
+      for (let x = 1; x < cols - 1; x++) {
+        const ch = grid[y][x];
+        if (ch !== '.') continue;
+        // Skip direct spawn tile for clutter-free framing
+        if (x === def.spawn.x && y === def.spawn.y) continue;
+
+        const r1 = seedHash(x, y, 1);
+        const r2 = seedHash(x, y, 2);
+        const r3 = seedHash(x, y, 3);
+        const wx = x * TILE;
+        const wz = y * TILE;
+
+        // --- Floor Decals (puddles, lava fissures, mushrooms, runic sigils) ---
+        if (music === 'cisterns' && r1 < 0.42) {
+          const p = new THREE.Mesh(decalGeo, r2 < 0.72 ? puddleMat : mushMat);
+          p.rotation.x = -Math.PI / 2;
+          p.rotation.z = r3 * Math.PI * 2;
+          p.position.set(wx + (r2 - 0.5) * 0.45, 0.018, wz + (r3 - 0.5) * 0.45);
+          this.worldGroup.add(p);
+        } else if (music === 'foundry' && r1 < 0.34) {
+          const p = new THREE.Mesh(decalGeo, lavaMat);
+          p.rotation.x = -Math.PI / 2;
+          p.rotation.z = r3 * Math.PI * 2;
+          p.position.set(wx, 0.018, wz);
+          this.worldGroup.add(p);
+        } else if (music === 'underdark' && r1 < 0.30) {
+          const p = new THREE.Mesh(decalGeo, r2 < 0.55 ? mushMat : runesMat);
+          p.rotation.x = -Math.PI / 2;
+          p.rotation.z = r3 * Math.PI * 2;
+          p.position.set(wx, 0.018, wz);
+          this.worldGroup.add(p);
+        } else if (music === 'sanctum' && r1 < 0.24) {
+          const p = new THREE.Mesh(decalGeo, runesMat);
+          p.rotation.x = -Math.PI / 2;
+          p.rotation.z = Math.floor(r3 * 4) * (Math.PI / 2);
+          p.position.set(wx, 0.018, wz);
+          this.worldGroup.add(p);
+        } else if (music === 'catacombs' && r1 < 0.28) {
+          const p = new THREE.Mesh(decalGeo, r2 < 0.65 ? puddleMat : mushMat);
+          p.rotation.x = -Math.PI / 2;
+          p.rotation.z = r3 * Math.PI * 2;
+          p.position.set(wx + (r2 - 0.5) * 0.35, 0.018, wz + (r3 - 0.5) * 0.35);
+          this.worldGroup.add(p);
+        }
+
+        // --- Corner Cobwebs, Hanging Moss Vines, Bone Piles & Crystals ---
+        const nearWall =
+          isSolidChar(grid[y - 1][x]) ||
+          isSolidChar(grid[y + 1][x]) ||
+          isSolidChar(grid[y][x - 1]) ||
+          isSolidChar(grid[y][x + 1]);
+
+        if (nearWall) {
+          // Cobwebs in upper wall corners (dense in Underdark & Catacombs!)
+          const webChance = music === 'underdark' ? 0.55 : music === 'catacombs' ? 0.35 : 0.14;
+          if (r2 < webChance) {
+            const w = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.15), webMat);
+            const offX = isSolidChar(grid[y][x - 1]) ? -1.02 : isSolidChar(grid[y][x + 1]) ? 1.02 : (r3 - 0.5) * 0.9;
+            const offZ = isSolidChar(grid[y - 1][x]) ? -1.02 : isSolidChar(grid[y + 1][x]) ? 1.02 : (r1 - 0.5) * 0.9;
+            w.position.set(wx + offX, WALL_H - 0.58, wz + offZ);
+            w.rotation.y = Math.atan2(-offX, -offZ);
+            this.worldGroup.add(w);
+          }
+
+          // Hanging Moss Vines draping from ceiling (Catacombs & Cisterns!)
+          const vineChance = music === 'cisterns' ? 0.45 : music === 'catacombs' ? 0.24 : 0.0;
+          if (r3 < vineChance) {
+            const v = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.25), vineMat);
+            const offX = (r1 - 0.5) * 0.7;
+            const offZ = isSolidChar(grid[y - 1][x]) ? -1.25 : 1.25;
+            v.position.set(wx + offX, WALL_H - 0.56, wz + offZ * 0.92);
+            this.worldGroup.add(v);
+            this.billboardProps.push(v);
+          }
+
+          // Bone piles in corners (Catacombs, Foundry, Underdark!)
+          if (r1 > 0.72 && (music === 'catacombs' || music === 'foundry' || music === 'underdark')) {
+            const b = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), bonesMat);
+            b.position.set(wx + (r2 - 0.5) * 1.1, 0.34, wz + (r3 - 0.5) * 1.1);
+            this.worldGroup.add(b);
+            this.billboardProps.push(b);
+          }
+
+          // Glowing Subterranean Crystals (Underdark, Cisterns, Silver Sanctum!)
+          const crystChance = music === 'underdark' ? 0.32 : music === 'sanctum' ? 0.26 : music === 'cisterns' ? 0.16 : 0.0;
+          if (r2 > 1 - crystChance) {
+            const c = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.0), crystalMat);
+            c.position.set(wx + (r3 - 0.5) * 1.25, 0.46, wz + (r1 - 0.5) * 1.25);
+            this.worldGroup.add(c);
+            this.billboardProps.push(c);
+          }
+        }
+      }
+    }
+
+    // --- Floating Ambient Atmospheric Particle Motes (unique color & drift per biome!) ---
+    const particleCount = 180;
+    const positions = new Float32Array(particleCount * 3);
+    const velocities = new Float32Array(particleCount * 3);
+    const maxW = cols * TILE;
+    const maxH = rows * TILE;
+    for (let i = 0; i < particleCount; i++) {
+      positions[i * 3] = Math.random() * maxW;
+      positions[i * 3 + 1] = 0.2 + Math.random() * (WALL_H - 0.4);
+      positions[i * 3 + 2] = Math.random() * maxH;
+      velocities[i * 3] = (Math.random() - 0.5) * 0.22;
+      velocities[i * 3 + 1] =
+        music === 'foundry' ? 0.25 + Math.random() * 0.38 : (Math.random() - 0.45) * 0.12;
+      velocities[i * 3 + 2] = (Math.random() - 0.5) * 0.22;
+    }
+
+    const colorByBiome = {
+      catacombs: 0xd9c2ff,
+      cisterns: 0x62f5e2,
+      foundry: 0xff8a2b,
+      underdark: 0xc27bff,
+      sanctum: 0xa6dcff
+    };
+    const pGeo = new THREE.BufferGeometry();
+    pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const pMat = new THREE.PointsMaterial({
+      color: colorByBiome[music] || 0xffdf99,
+      map: this.glowSpriteTex,
+      size: music === 'foundry' ? 0.24 : 0.18,
+      transparent: true,
+      opacity: music === 'foundry' ? 0.82 : 0.55,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const points = new THREE.Points(pGeo, pMat);
+    this.worldGroup.add(points);
+    this.ambientPoints = points;
+    this.ambientVel = velocities;
   }
 
   _buildStairsDown(wx, wz, gx, gy, wallKind, customLabel = null) {
@@ -1140,6 +1332,20 @@ export class Dungeon3D {
         pt.vel.y -= 5.5 * dt;
         pt.mesh.material.opacity = Math.max(0, pt.life / pt.maxLife);
       }
+    }
+
+    // 9b. Drift Ambient Biome Motes (dust, teal mist, rising forge embers, violet spores, starlight!)
+    if (this.ambientPoints && this.ambientVel) {
+      const attr = this.ambientPoints.geometry.getAttribute('position');
+      const arr = attr.array;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i] += this.ambientVel[i] * dt;
+        arr[i + 1] += this.ambientVel[i + 1] * dt;
+        arr[i + 2] += this.ambientVel[i + 2] * dt;
+        if (arr[i + 1] > WALL_H - 0.15) arr[i + 1] = 0.18;
+        if (arr[i + 1] < 0.12) arr[i + 1] = WALL_H - 0.2;
+      }
+      attr.needsUpdate = true;
     }
 
     // 10. Hover Raycast Check
