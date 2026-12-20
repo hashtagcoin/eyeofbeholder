@@ -45,6 +45,7 @@ function initApp() {
 
   hud.refreshTitleSaveState();
   bindKeyboard();
+  bindMobileHelpers();
   window.__eob = { state, engine, hud };
 
   // Start main animation loop
@@ -154,6 +155,33 @@ function bindKeyboard() {
         state.heroUseHand(idx, 'mainHand');
       }
     }
+  });
+}
+
+function bindMobileHelpers() {
+  const fsBtn = document.getElementById('btn-fullscreen');
+  if (fsBtn) {
+    fsBtn.addEventListener('click', async () => {
+      audio.playClick();
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen?.();
+          await screen.orientation?.lock?.('landscape').catch(() => {});
+        } else {
+          await document.exitFullscreen?.();
+        }
+      } catch {
+        // Ignore if browser blocks fullscreen or orientation lock
+      }
+      setTimeout(() => engine?.resize(), 120);
+    });
+  }
+
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      engine?.resize();
+      hud?.render();
+    }, 180);
   });
 }
 

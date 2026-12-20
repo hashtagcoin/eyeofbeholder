@@ -38,11 +38,15 @@ html, body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
   background: #06070d;
   color: #f4f6ff;
   font-family: var(--font-retro);
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+  touch-action: manipulation;
 }
 
 .hidden {
@@ -51,7 +55,10 @@ html, body {
 
 #app-root {
   width: 100vw;
+  width: 100dvw;
   height: 100vh;
+  height: 100dvh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   position: relative;
   overflow: hidden;
   display: flex;
@@ -1893,3 +1900,478 @@ html, body {
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: #121626; }
 ::-webkit-scrollbar-thumb { background: #5a69a3; border: 1px solid #090b12; }
+
+/* ============================================================================
+   FULLSCREEN BUTTON & MOBILE LANDSCAPE SUPPORT
+   ============================================================================ */
+.viewport-fs-btn {
+  pointer-events: auto;
+  margin-left: auto;
+  background: rgba(12, 16, 30, 0.84);
+  border: 2px solid #7d8ec9;
+  color: #f6e08c;
+  font-size: 13px;
+  line-height: 1;
+  padding: 3px 7px;
+  cursor: pointer;
+  box-shadow: inset 1px 1px 0 #b8c6fa, 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+.viewport-fs-btn:hover {
+  filter: brightness(1.2);
+  color: var(--cyan-hi);
+}
+
+#rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(5, 6, 12, 0.96);
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rotate-card {
+  max-width: 340px;
+  padding: 28px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rotate-icon {
+  font-size: 48px;
+  animation: rotatePhone 2s ease-in-out infinite;
+  filter: drop-shadow(0 4px 10px rgba(255, 224, 120, 0.45));
+}
+
+.rotate-card h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 20px;
+  letter-spacing: 2px;
+  color: #ffe482;
+  text-shadow: 0 2px 4px #000;
+}
+
+.rotate-card p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #e4ebff;
+}
+
+@keyframes rotatePhone {
+  0%, 20% { transform: rotate(0deg); }
+  55%, 80% { transform: rotate(-90deg); }
+  100% { transform: rotate(0deg); }
+}
+
+/* Show rotate-to-landscape prompt on portrait mobile/tablet screens */
+@media (max-width: 900px) and (orientation: portrait) {
+  #rotate-overlay {
+    display: flex;
+  }
+}
+
+/* Compact Mobile Landscape Layout (phones & small tablets: 667x375 .. 950x560) */
+@media (max-height: 580px) and (orientation: landscape), (max-width: 960px) and (orientation: landscape) {
+  /* Title Screen */
+  .title-content {
+    width: min(460px, 78vw);
+    gap: 8px;
+  }
+  .title-eyebrow {
+    font-size: 9px;
+    letter-spacing: 2px;
+    margin-bottom: 2px;
+  }
+  .title-logo {
+    font-size: clamp(24px, 5vw, 34px);
+    letter-spacing: 2px;
+  }
+  .title-subtitle {
+    font-size: 12px;
+    letter-spacing: 3px;
+    margin-top: 2px;
+  }
+  .title-menu-frame {
+    padding: 10px 14px;
+    gap: 7px;
+  }
+  .eob-ornate-btn {
+    padding: 7px 14px 7px 28px;
+  }
+  .eob-ornate-btn .btn-label {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+  .eob-ornate-btn .btn-sub {
+    font-size: 8.5px;
+  }
+  .eob-ornate-btn .btn-gem {
+    width: 8px;
+    height: 8px;
+    left: 10px;
+  }
+  .eob-ornate-btn.compact {
+    padding: 6px 10px;
+  }
+  .eob-ornate-btn.compact .btn-label {
+    font-size: 10px;
+  }
+  .title-footer {
+    font-size: 8.5px;
+    padding: 3px 8px;
+  }
+
+  /* Main Game Cabinet fills entire landscape viewport cleanly */
+  #game-cabinet {
+    width: 100%;
+    height: 100%;
+    max-height: 100dvh;
+    padding: 4px;
+    gap: 4px;
+    border-width: 2px;
+  }
+
+  .cabinet-grid {
+    grid-template-columns: 51% 49%;
+    gap: 5px;
+  }
+
+  .left-column {
+    gap: 4px;
+  }
+
+  #viewport-frame {
+    border-width: 2px;
+  }
+
+  #viewport-topbar {
+    top: 4px;
+    left: 4px;
+    right: 4px;
+    gap: 4px;
+  }
+
+  #level-badge, #hover-label {
+    font-size: 8.5px;
+    padding: 2px 6px;
+    border-width: 1.5px;
+    letter-spacing: 0.6px;
+  }
+
+  .viewport-fs-btn {
+    font-size: 11px;
+    padding: 2px 5px;
+    border-width: 1.5px;
+  }
+
+  #viewport-action-hint {
+    bottom: 4px;
+    font-size: 8px;
+    padding: 2px 7px;
+  }
+
+  /* Bottom-left Controls Row: 6-Button Movement Pad + Dome Compass / Spellbook */
+  .controls-row {
+    height: 108px;
+    grid-template-columns: 152px 1fr;
+    gap: 5px;
+  }
+
+  .eob-pad-frame {
+    padding: 3px;
+    gap: 2px;
+    border-width: 2px;
+  }
+
+  .move-btn {
+    padding: 2px;
+    border-width: 1.5px;
+    box-shadow: inset 2px 2px 0 #b3c1f7, inset -2px -2px 0 #2b3563;
+  }
+
+  .move-btn .gold-arrow {
+    width: 24px;
+    height: 24px;
+  }
+
+  #compass-canvas {
+    height: 98px;
+  }
+
+  #coords-mini {
+    font-size: 8px;
+    padding: 1px 4px;
+    top: 0;
+    right: 0;
+  }
+
+  /* Compact Spellbook Overlay */
+  .spell-tab {
+    height: 18px;
+    font-size: 10px;
+  }
+  .spell-list {
+    padding: 2px 3px;
+    overflow-y: auto;
+  }
+  .spell-row {
+    font-size: 9.5px;
+    padding: 1.5px 5px;
+  }
+  .spell-footer {
+    height: 20px;
+    grid-template-columns: 1fr 24px 24px;
+  }
+  .spell-abort-btn {
+    font-size: 9.5px;
+  }
+
+  /* Right Column: 2x3 Party Grid */
+  #party-cards-container {
+    gap: 4px;
+  }
+
+  .hero-card {
+    padding: 3px;
+    gap: 2px;
+    border-width: 2px;
+    box-shadow: inset 1.5px 1.5px 0 var(--eob-hi), inset -1.5px -1.5px 0 var(--eob-lo);
+  }
+  .hero-card.buffed-border {
+    border-width: 2px;
+  }
+
+  .hero-card-top {
+    padding: 0 2px 1px 2px;
+    border-bottom-width: 1.5px;
+  }
+
+  .hero-name {
+    font-size: 10px;
+    letter-spacing: 0.7px;
+  }
+
+  .hero-row-tag {
+    font-size: 7.5px;
+    padding: 1px 3px;
+  }
+
+  .hero-card-mid {
+    gap: 3px;
+  }
+
+  .hero-hands-col {
+    gap: 2px;
+  }
+
+  .hand-slot {
+    padding: 1px;
+    border-width: 1.5px;
+  }
+
+  .bare-hand {
+    font-size: 7.5px;
+  }
+
+  .starburst-badge {
+    inset: -6px;
+  }
+  .starburst-badge span {
+    font-size: 11px;
+  }
+
+  .hero-hp-row {
+    gap: 3px;
+    padding-top: 1px;
+  }
+
+  .hp-lbl {
+    font-size: 9px;
+  }
+
+  .eob-bar-track {
+    height: 11px;
+    border-width: 1.5px;
+  }
+
+  .eob-bar-text {
+    font-size: 8px;
+  }
+
+  .hero-card-empty {
+    padding: 4px;
+    border-width: 1.5px;
+  }
+  .empty-slot-label {
+    font-size: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  /* Compact Character Inventory & Paperdoll */
+  #inventory-view {
+    padding: 4px;
+    gap: 4px;
+    border-width: 2px;
+  }
+  .inv-header {
+    padding: 3px;
+    gap: 6px;
+  }
+  .inv-portrait-wrap {
+    width: 48px;
+    height: 48px;
+  }
+  #inv-hero-name {
+    font-size: 13px;
+  }
+  .inv-class-tag {
+    font-size: 8px;
+  }
+  .inv-bar-row {
+    grid-template-columns: 32px 1fr;
+    gap: 3px;
+  }
+  .inv-bar-lbl {
+    font-size: 9px;
+  }
+  .inv-body {
+    grid-template-columns: 74px 1fr;
+    gap: 5px;
+  }
+  .inv-backpack-col {
+    gap: 2px;
+  }
+  .bp-slot {
+    border-width: 1.5px;
+    padding: 1px;
+  }
+  .eat-btn {
+    width: 48px;
+    height: 26px;
+  }
+  .stats-toggle-btn {
+    height: 26px;
+    font-size: 9px;
+    padding: 0 7px;
+  }
+  .arrow-btn {
+    width: 26px;
+    height: 26px;
+    font-size: 12px;
+  }
+  .equip-slot {
+    width: 30px;
+    height: 30px;
+    border-width: 1.5px;
+    padding: 1px;
+  }
+  .pos-belt1 { width: 28px; height: 28px; }
+  .pos-belt2 { width: 26px; height: 26px; }
+  .pos-belt3 { width: 26px; height: 26px; }
+  .pos-ring1, .pos-ring2 { width: 24px; height: 24px; }
+  .quiver-count {
+    font-size: 8px;
+    padding: 0 2px;
+  }
+  .page-curl-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Bottom Console Log Bar */
+  #bottom-console {
+    height: 44px;
+    gap: 4px;
+  }
+  #message-log {
+    padding: 3px 6px;
+    border-width: 2px;
+  }
+  .log-line {
+    font-size: 9px;
+    line-height: 1.15;
+  }
+  .console-actions {
+    gap: 3px;
+  }
+  .eob-console-btn {
+    width: 52px;
+    font-size: 10px;
+    letter-spacing: 0.7px;
+    border-width: 2px;
+  }
+  .eob-console-btn.camp-btn {
+    width: 58px;
+  }
+
+  /* Narrative Dialogue Overlay */
+  #dialogue-overlay {
+    left: 4px;
+    right: 4px;
+    bottom: 4px;
+    min-height: 120px;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  #dialogue-text {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  .dialogue-choice-btn {
+    min-width: 120px;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+
+  /* Modals fit cleanly inside short mobile landscape viewport */
+  #modal-backdrop, #level-transition {
+    padding: 8px;
+  }
+  #modal-window {
+    width: min(620px, 94vw);
+    max-height: 94dvh;
+  }
+  .modal-header {
+    padding: 6px 14px;
+  }
+  .modal-header h2 {
+    font-size: 15px;
+  }
+  #modal-body {
+    padding: 10px 14px;
+  }
+  .victory-banner {
+    height: 110px;
+  }
+  #automap-canvas {
+    width: min(260px, 46vw);
+  }
+  .camp-menu {
+    gap: 8px;
+  }
+  .camp-status-banner {
+    padding: 6px 10px;
+    font-size: 10px;
+  }
+  .camp-btn-grid {
+    gap: 6px;
+  }
+  .camp-toggles {
+    padding: 6px 10px;
+    gap: 4px;
+  }
+  .eob-toggle {
+    font-size: 10px;
+  }
+  .roster-card img {
+    width: 48px;
+    height: 48px;
+  }
+}

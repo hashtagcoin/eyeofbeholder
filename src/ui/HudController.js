@@ -230,19 +230,21 @@ export class HudController {
       if (e.target === this.el.modalBackdrop) this.closeModal();
     });
 
-    // Held item cursor follows mouse cleanly
-    window.addEventListener('mousemove', (e) => {
+    // Held item cursor follows mouse / pointer / touch cleanly
+    const moveCursor = (clientX, clientY) => {
       if (this.state.heldItem) {
-        this.el.heldCursor.style.left = `${e.clientX + 6}px`;
-        this.el.heldCursor.style.top = `${e.clientY + 6}px`;
+        this.el.heldCursor.style.left = `${clientX + 6}px`;
+        this.el.heldCursor.style.top = `${clientY + 6}px`;
       }
       if (!this.el.tooltip.classList.contains('hidden')) {
-        const tx = Math.min(window.innerWidth - 265, e.clientX + 16);
-        const ty = Math.min(window.innerHeight - 120, e.clientY + 14);
+        const tx = Math.min(window.innerWidth - 265, clientX + 16);
+        const ty = Math.min(window.innerHeight - 120, clientY + 14);
         this.el.tooltip.style.left = `${Math.max(8, tx)}px`;
         this.el.tooltip.style.top = `${Math.max(8, ty)}px`;
       }
-    });
+    };
+    window.addEventListener('mousemove', (e) => moveCursor(e.clientX, e.clientY));
+    window.addEventListener('pointermove', (e) => moveCursor(e.clientX, e.clientY));
   }
 
   refreshTitleSaveState() {

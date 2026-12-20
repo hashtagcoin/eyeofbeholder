@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#06070d" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
   <title>Eye of Darkmoon — The Beholder's Sanctum</title>
   <link rel="stylesheet" href="/src/style.css" />
 </head>
@@ -65,10 +70,11 @@
             <div id="viewport-flash"></div>
             <!-- Subtle CRT/VGA optional grain overlay -->
             <div id="vga-overlay" class="hidden"></div>
-            <!-- Top HUD strip inside viewport (Level Name + Hover Tooltip) -->
+            <!-- Top HUD strip inside viewport (Level Name + Hover Tooltip + Fullscreen) -->
             <div id="viewport-topbar">
               <div id="level-badge">LVL 1: DARKMOON CATACOMBS</div>
               <div id="hover-label" class="hidden"></div>
+              <button id="btn-fullscreen" class="viewport-fs-btn" title="Toggle Fullscreen Landscape" aria-label="Toggle Fullscreen">&#x26F6;</button>
             </div>
             <!-- Floating 3D interaction prompt -->
             <div id="viewport-action-hint" class="hidden"></div>
@@ -311,6 +317,17 @@
           <span class="btn-gem"></span>
           <span class="btn-label">ENTER THE SANCTUM</span>
         </button>
+      </div>
+    </div>
+
+    <!-- ==================== MOBILE PORTRAIT ROTATE PROMPT ==================== -->
+    <div id="rotate-overlay" aria-live="polite">
+      <div class="rotate-card eob-panel-heavy">
+        <div class="rivet tl"></div><div class="rivet tr"></div>
+        <div class="rivet bl"></div><div class="rivet br"></div>
+        <div class="rotate-icon">&#x1F4F1;</div>
+        <h2>ROTATE TO LANDSCAPE</h2>
+        <p>Eye of Darkmoon is crafted for widescreen landscape play.<br/>Turn your phone sideways to descend into the dungeon.</p>
       </div>
     </div>
 
