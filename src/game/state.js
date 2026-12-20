@@ -722,9 +722,11 @@ export class GameState {
       audio.playDoorOpen();
       this.cb.getEngine()?.setDoorOpen(door.id, door.isOpen);
       this.cb.getEngine()?.triggerShake(0.1, 0.3);
+      // Reveal the unlocked gate & exit chamber on the Automap so it's easy to find!
+      this.revealAround(door.x, door.y);
       this.log(
         wp.pulled
-          ? `PULLED ${wp.label} — HEAVY CHAINS RATTLE AS ${door.name} RISES!`
+          ? `PULLED ${wp.label} — ${door.name} AT (${door.x},${door.y}) RISES! (REVEALED ON AUTOMAP)`
           : `RESET ${wp.label} — ${door.name} CRASHES SHUT!`,
         'gold'
       );

@@ -141,13 +141,13 @@ export const LEVELS = [
       'MMMMMMMMMMMMMMM',
       'MMMMMM.X.MMMMMM',
       'MMMMMMMDMMMMMMM',
-      'M...M..M..M...M',
+      'M...M.....M...M',
       'M...D.....D...M',
       'M...M..M..M...M',
       'MMM.MMMMMMM.MMM',
       'MM..D.....D..MM',
       'MM..M.....M..MM',
-      'MM..M..S..M..MM',
+      'MM..S.....M..MM',
       'MM..MMM.MMM..MM',
       'MMMMM.....MMMMM',
       'MMMMM.....MMMMM',
@@ -162,7 +162,7 @@ export const LEVELS = [
       { id: 'cist_exit', x: 7, y: 2, axis: 'ns', locked: 'lever', leverId: 'cist_lever', name: 'Foundry Floodgate' }
     ],
     secrets: [
-      { id: 'cist_secret', x: 7, y: 9, wallType: 'mossy', opened: false, hint: 'Sunken Keystone' }
+      { id: 'cist_secret', x: 4, y: 9, wallType: 'mossy', opened: false, hint: 'Sunken Keystone Shortcut' }
     ],
     wallProps: [
       { id: 'cist_lever', kind: 'lever', x: 13, y: 3, face: 'north', targetDoor: 'cist_exit', pulled: false, label: 'Foundry Floodgate Wheel' },
