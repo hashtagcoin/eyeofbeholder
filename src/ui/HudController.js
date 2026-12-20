@@ -9,6 +9,8 @@ export class HudController {
     this.cb = callbacks; // onStartNew, onLoadSave, onToggleSmooth, onToggleVga
     this.swapPendingIdx = null;
     this.spellScrollOffset = 0;
+    this.tooltipFadeTimer = null;
+    this.tooltipHideTimer = null;
 
     this._cacheDom();
     this._bindStaticControls();
@@ -231,12 +233,15 @@ export class HudController {
     });
 
     // Held item cursor follows mouse / pointer / touch cleanly
+    const isMobileLandscape = () =>
+      window.matchMedia('(max-height: 580px) and (orientation: landscape), (max-width: 960px) and (orientation: landscape)').matches;
+
     const moveCursor = (clientX, clientY) => {
       if (this.state.heldItem) {
         this.el.heldCursor.style.left = `${clientX + 6}px`;
         this.el.heldCursor.style.top = `${clientY + 6}px`;
       }
-      if (!this.el.tooltip.classList.contains('hidden')) {
+      if (!this.el.tooltip.classList.contains('hidden') && !isMobileLandscape()) {
         const tx = Math.min(window.innerWidth - 265, clientX + 16);
         const ty = Math.min(window.innerHeight - 120, clientY + 14);
         this.el.tooltip.style.left = `${Math.max(8, tx)}px`;
@@ -723,15 +728,38 @@ export class HudController {
     if (def.stackable) statLine += `QTY ${inst.qty} • `;
     statLine = statLine.replace(/ • $/, '');
 
+    clearTimeout(this.tooltipFadeTimer);
+    clearTimeout(this.tooltipHideTimer);
+    this.el.tooltip.classList.remove('fading-out');
+
     this.el.tooltip.innerHTML = `
       <div class="tt-name">${def.name}</div>
       ${statLine ? `<div class="tt-stat">${statLine}</div>` : ''}
       <div class="tt-desc">${def.desc}</div>
     `;
     this.el.tooltip.classList.remove('hidden');
+
+    const isMobile = window.matchMedia(
+      '(max-height: 580px) and (orientation: landscape), (max-width: 960px) and (orientation: landscape)'
+    ).matches;
+    if (isMobile) {
+      this.el.tooltip.style.left = '';
+      this.el.tooltip.style.top = '';
+      // Auto-fade out cleanly after 1 second on mobile landscape!
+      this.tooltipFadeTimer = setTimeout(() => {
+        this.el.tooltip.classList.add('fading-out');
+        this.tooltipHideTimer = setTimeout(() => {
+          this.el.tooltip.classList.add('hidden');
+          this.el.tooltip.classList.remove('fading-out');
+        }, 320);
+      }, 1000);
+    }
   }
 
   hideTooltip() {
+    clearTimeout(this.tooltipFadeTimer);
+    clearTimeout(this.tooltipHideTimer);
+    this.el.tooltip.classList.remove('fading-out');
     this.el.tooltip.classList.add('hidden');
   }
 

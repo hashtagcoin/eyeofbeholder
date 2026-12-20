@@ -1,3 +1,4 @@
+import './style.css';
 import { Dungeon3D } from './engine/Dungeon3D.js';
 import { GameState } from './game/state.js';
 import { CompassWidget } from './ui/CompassWidget.js';
