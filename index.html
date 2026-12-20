@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Eye of Darkmoon — The Beholder's Sanctum</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app-root">
+    <!-- ==================== TITLE SCREEN ==================== -->
+    <div id="title-screen" class="screen-overlay active">
+      <div class="title-bg-art"></div>
+      <div class="title-vignette"></div>
+      <div class="title-content">
+        <div class="title-crest">
+          <div class="title-eyebrow">ADVANCED DUNGEON CHRONICLES &bull; 1991 EDITION</div>
+          <h1 class="title-logo">EYE OF DARKMOON</h1>
+          <div class="title-subtitle">THE BEHOLDER'S SANCTUM</div>
+        </div>
+
+        <div class="title-menu-frame eob-panel-heavy">
+          <div class="rivet tl"></div><div class="rivet tr"></div>
+          <div class="rivet bl"></div><div class="rivet br"></div>
+          <button id="btn-new-game" class="eob-ornate-btn primary">
+            <span class="btn-gem"></span>
+            <span class="btn-label">DESCEND INTO DARKMOON</span>
+            <span class="btn-sub">NEW QUEST &bull; LEVELS I &amp; II</span>
+          </button>
+          <button id="btn-continue-game" class="eob-ornate-btn" disabled>
+            <span class="btn-gem"></span>
+            <span class="btn-label">CONTINUE EXPEDITION</span>
+            <span class="btn-sub" id="continue-meta">NO SAVED EXPEDITION</span>
+          </button>
+          <div class="title-btn-row">
+            <button id="btn-title-roster" class="eob-ornate-btn compact">
+              <span class="btn-label">PARTY ROSTER</span>
+            </button>
+            <button id="btn-title-controls" class="eob-ornate-btn compact">
+              <span class="btn-label">CONTROLS &amp; LORE</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="title-footer">
+          WASD / ARROWS TO MOVE &bull; Q / E TO TURN &bull; CLICK 3D WORLD TO INTERACT &bull; CLICK WEAPONS TO STRIKE
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MAIN GAME CABINET ==================== -->
+    <div id="game-cabinet" class="hidden">
+      <div class="cabinet-grid">
+        <!-- LEFT COLUMN: 3D Viewport + Controls/Compass/Spellbook -->
+        <div class="left-column">
+          <!-- TOP LEFT: TRUE 3D VIEWPORT -->
+          <div id="viewport-frame" class="eob-recessed-frame">
+            <canvas id="dungeon-canvas"></canvas>
+            <!-- Cutscene illustration overlay inside viewport -->
+            <div id="viewport-cutscene" class="hidden">
+              <img id="cutscene-img" alt="Cutscene" />
+              <div class="cutscene-sparkle-layer"></div>
+            </div>
+            <!-- Screen damage / spell tint flash -->
+            <div id="viewport-flash"></div>
+            <!-- Subtle CRT/VGA optional grain overlay -->
+            <div id="vga-overlay" class="hidden"></div>
+            <!-- Top HUD strip inside viewport (Level Name + Hover Tooltip) -->
+            <div id="viewport-topbar">
+              <div id="level-badge">LVL 1: DARKMOON CATACOMBS</div>
+              <div id="hover-label" class="hidden"></div>
+            </div>
+            <!-- Floating 3D interaction prompt -->
+            <div id="viewport-action-hint" class="hidden"></div>
+          </div>
+
+          <!-- BOTTOM LEFT: 6-BUTTON MOVE PAD + DOME COMPASS / SPELLBOOK -->
+          <div class="controls-row">
+            <!-- 6-Button Classic EOB Movement Pad -->
+            <div id="movement-pad" class="eob-pad-frame">
+              <button class="move-btn" data-action="turnLeft" title="Turn Left (Q)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <defs>
+                    <linearGradient id="gArrow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stop-color="#fff4a8"/>
+                      <stop offset="45%" stop-color="#f0be38"/>
+                      <stop offset="100%" stop-color="#9e670b"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M22 10 L8 20 L22 30 L22 23 C29 23 33 26 33 34 L33 38 L40 38 L40 32 C40 20 33 16 22 16 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="move-btn" data-action="forward" title="Move Forward (W / Up)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <path d="M24 7 L38 22 L29 22 L29 40 L19 40 L19 22 L10 22 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="move-btn" data-action="turnRight" title="Turn Right (E)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <path d="M26 10 L40 20 L26 30 L26 23 C19 23 15 26 15 34 L15 38 L8 38 L8 32 C8 20 15 16 26 16 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="move-btn" data-action="strafeLeft" title="Strafe Left (A / Left)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <path d="M7 24 L22 10 L22 19 L40 19 L40 29 L22 29 L22 38 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="move-btn" data-action="backward" title="Move Backward (S / Down)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <path d="M24 41 L10 26 L19 26 L19 8 L29 8 L29 26 L38 26 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button class="move-btn" data-action="strafeRight" title="Strafe Right (D / Right)">
+                <svg viewBox="0 0 48 48" class="gold-arrow">
+                  <path d="M41 24 L26 38 L26 29 L8 29 L8 19 L26 19 L26 10 Z" fill="url(#gArrow)" stroke="#1e1202" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- DOME COMPASS CONTAINER (swaps with Spellbook panel when casting!) -->
+            <div id="compass-slot">
+              <div id="compass-widget">
+                <canvas id="compass-canvas" width="320" height="220"></canvas>
+                <div id="coords-mini">X:0 Y:0</div>
+              </div>
+
+              <!-- CLASSIC EOB SPELLBOOK PANEL (Shots 9-11) -->
+              <div id="spellbook-panel" class="hidden">
+                <div class="spell-tabs" id="spell-tabs">
+                  <button class="spell-tab active" data-circle="1">1</button>
+                  <button class="spell-tab" data-circle="2">2</button>
+                  <button class="spell-tab" data-circle="3">3</button>
+                  <button class="spell-tab" data-circle="4">4</button>
+                  <button class="spell-tab" data-circle="5">5</button>
+                  <button class="spell-tab" data-circle="6">6</button>
+                </div>
+                <div class="spell-list" id="spell-list"></div>
+                <div class="spell-footer">
+                  <button id="btn-abort-spell" class="spell-abort-btn">ABORT SPELL</button>
+                  <button id="btn-spell-up" class="spell-scroll-btn" title="Scroll Up">&#9650;</button>
+                  <button id="btn-spell-down" class="spell-scroll-btn" title="Scroll Down">&#9660;</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: PARTY GRID OR CHARACTER INVENTORY / PAPERDOLL -->
+        <div class="right-column">
+          <!-- PARTY GRID VIEW (2 columns x 3 rows) -->
+          <div id="party-grid-view">
+            <div id="party-cards-container"></div>
+          </div>
+
+          <!-- CHARACTER INVENTORY & PAPERDOLL VIEW (Shot 1 exact replica) -->
+          <div id="inventory-view" class="hidden">
+            <div class="inv-header">
+              <div class="inv-portrait-wrap">
+                <img id="inv-portrait" alt="Hero" />
+              </div>
+              <div class="inv-header-stats">
+                <div class="inv-name-row">
+                  <span id="inv-hero-name">VYINDA</span>
+                  <span id="inv-hero-class" class="inv-class-tag">PALADIN LVL 3</span>
+                </div>
+                <div class="inv-bar-row">
+                  <span class="inv-bar-lbl">HP</span>
+                  <div class="eob-bar-track">
+                    <div id="inv-hp-fill" class="eob-bar-fill hp"></div>
+                    <span id="inv-hp-num" class="eob-bar-text">42/42</span>
+                  </div>
+                </div>
+                <div class="inv-bar-row">
+                  <span class="inv-bar-lbl">FOOD</span>
+                  <div class="eob-bar-track">
+                    <div id="inv-food-fill" class="eob-bar-fill food"></div>
+                    <span id="inv-food-num" class="eob-bar-text">85%</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="inv-body">
+              <!-- Left 2x7 Backpack Column (14 slots) -->
+              <div class="inv-backpack-col" id="inv-backpack-grid"></div>
+
+              <!-- Right Paperdoll & Equipment Controls -->
+              <div class="inv-paperdoll-col">
+                <div class="inv-top-controls">
+                  <button id="btn-eat-rations" class="eob-blue-btn eat-btn" title="Click or drop Rations here to eat">
+                    <img src="/assets/ui/icon_eat_plate.png" alt="Eat" />
+                  </button>
+                  <button id="btn-inv-stats" class="eob-blue-btn stats-toggle-btn" title="Toggle Character Sheet / Paperdoll">
+                    STATS
+                  </button>
+                  <div class="inv-cycle-arrows">
+                    <button id="btn-prev-hero" class="eob-blue-btn arrow-btn" title="Previous Hero">&#9664;</button>
+                    <button id="btn-next-hero" class="eob-blue-btn arrow-btn" title="Next Hero">&#9654;</button>
+                  </div>
+                </div>
+
+                <!-- Paperdoll Equipment Layout (Shot 1 exact geometry!) -->
+                <div id="paperdoll-pane">
+                  <svg class="paperdoll-svg" viewBox="0 0 260 330" preserveAspectRatio="xMidYMid meet">
+                    <!-- Connector lines (classic EOB crisp blue lines) -->
+                    <g stroke="#293a78" stroke-width="2.5" fill="none">
+                      <!-- Quiver to shoulder -->
+                      <polyline points="54,36 96,36 112,68" />
+                      <!-- Helmet to head -->
+                      <polyline points="205,36 160,36 142,46" />
+                      <!-- Armor to chest -->
+                      <polyline points="54,110 116,110" />
+                      <!-- Amulet to neck -->
+                      <polyline points="205,110 165,110 144,76" />
+                      <!-- Belt left/right to waist -->
+                      <polyline points="54,178 106,178" />
+                      <polyline points="205,178 158,178" />
+                      <!-- Main hand to left hand -->
+                      <polyline points="62,232 95,212" />
+                      <!-- Off hand to right hand -->
+                      <polyline points="198,232 165,212" />
+                      <!-- Rings to left fingers -->
+                      <polyline points="68,286 96,256" />
+                      <!-- Boots to feet -->
+                      <polyline points="196,288 154,288" />
+                    </g>
+                    <!-- Anatomical Silver-Grey Paperdoll Silhouette -->
+                    <g fill="#aeb6d4" stroke="#ffffff" stroke-width="1.5">
+                      <!-- Head -->
+                      <ellipse cx="130" cy="46" rx="16" ry="20" />
+                      <!-- Neck -->
+                      <rect x="122" y="64" width="16" height="12" rx="3" />
+                      <!-- Torso & Shoulders -->
+                      <path d="M96,80 C96,74 110,72 130,72 C150,72 164,74 164,80 L174,158 C174,166 164,170 160,164 L154,116 L151,168 L156,288 C156,296 140,296 138,288 L133,204 L127,204 L122,288 C120,296 104,296 104,288 L109,168 L106,116 L100,164 C96,170 86,166 86,158 Z" />
+                    </g>
+                    <!-- Waist belt line -->
+                    <path d="M107,168 Q130,175 153,168" stroke="#293a78" stroke-width="3" fill="none" />
+                  </svg>
+
+                  <!-- Equipment Slots positioned over paperdoll -->
+                  <div class="equip-slot pos-quiver" data-equip="quiver" title="Quiver (Arrows)">
+                    <span class="quiver-count" id="quiver-count-badge">0</span>
+                  </div>
+                  <div class="equip-slot pos-head" data-equip="head" title="Helmet"></div>
+                  <div class="equip-slot pos-chest" data-equip="chest" title="Body Armor"></div>
+                  <div class="equip-slot pos-neck" data-equip="neck" title="Amulet / Necklace"></div>
+                  <div class="equip-slot pos-belt1" data-equip="belt0" title="Belt Pouch 1"></div>
+                  <div class="equip-slot pos-belt2" data-equip="belt1" title="Belt Pouch 2"></div>
+                  <div class="equip-slot pos-belt3" data-equip="belt2" title="Belt Pouch 3"></div>
+                  <div class="equip-slot pos-mainhand" data-equip="mainHand" title="Main Hand Weapon"></div>
+                  <div class="equip-slot pos-offhand" data-equip="offHand" title="Off Hand Weapon / Shield / Spellbook"></div>
+                  <div class="equip-slot pos-ring1" data-equip="ring0" title="Left Ring"></div>
+                  <div class="equip-slot pos-ring2" data-equip="ring1" title="Right Ring"></div>
+                  <div class="equip-slot pos-feet" data-equip="feet" title="Boots"></div>
+                </div>
+
+                <!-- Character Attributes Sheet (toggled via STATS button) -->
+                <div id="stats-pane" class="hidden">
+                  <div class="stats-sheet-box" id="stats-sheet-content"></div>
+                </div>
+
+                <!-- Classic Page-Curl Button (Bottom Right Corner - Shot 1!) -->
+                <button id="btn-close-inventory" class="page-curl-btn" title="Return to Party View (Tab / Esc)">
+                  <img src="/assets/ui/icon_page_curl.png" alt="Back to Party" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM CONSOLE BAR (Shot 11 exact feel: dark retro log + CAMP / MAP / QUEST buttons) -->
+      <div id="bottom-console">
+        <div id="message-log"></div>
+        <div class="console-actions">
+          <button id="btn-open-map" class="eob-console-btn" title="Automap (M)">MAP</button>
+          <button id="btn-open-quest" class="eob-console-btn" title="Quest Journal (J)">QUEST</button>
+          <button id="btn-open-camp" class="eob-console-btn camp-btn" title="Camp / Rest / Save (C)">CAMP</button>
+        </div>
+      </div>
+
+      <!-- FULL-WIDTH NARRATIVE DIALOGUE OVERLAY (Shots 3, 5, 6 exact replica!) -->
+      <div id="dialogue-overlay" class="hidden">
+        <div id="dialogue-text"></div>
+        <div id="dialogue-choices"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODALS (CAMP, AUTOMAP, QUEST, ROSTER, CONTROLS, VICTORY) ==================== -->
+    <div id="modal-backdrop" class="hidden">
+      <div id="modal-window" class="eob-panel-heavy">
+        <div class="rivet tl"></div><div class="rivet tr"></div>
+        <div class="rivet bl"></div><div class="rivet br"></div>
+        <div class="modal-header">
+          <h2 id="modal-title">CAMP</h2>
+          <button id="btn-modal-close" class="eob-blue-btn modal-close-btn">&times;</button>
+        </div>
+        <div id="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== LEVEL TRANSITION OVERLAY ==================== -->
+    <div id="level-transition" class="hidden">
+      <div class="transition-box eob-panel-heavy">
+        <div class="rivet tl"></div><div class="rivet tr"></div>
+        <div class="rivet bl"></div><div class="rivet br"></div>
+        <div class="transition-eyebrow" id="trans-eyebrow">DESCENDING DEEPER</div>
+        <h2 id="trans-title">LEVEL II: THE SILVER SANCTUM</h2>
+        <p id="trans-desc"></p>
+        <button id="btn-trans-continue" class="eob-ornate-btn primary">
+          <span class="btn-gem"></span>
+          <span class="btn-label">ENTER THE SANCTUM</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== CUSTOM HELD ITEM CURSOR & TOOLTIP ==================== -->
+    <div id="held-item-cursor" class="hidden">
+      <img id="held-item-img" alt="" />
+      <span id="held-item-qty"></span>
+    </div>
+    <div id="rich-tooltip" class="hidden"></div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
