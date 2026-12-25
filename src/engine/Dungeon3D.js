@@ -2,7 +2,9 @@ import * as THREE from 'three';
 
 const TILE = 3.0;
 const WALL_H = 2.95;
-const EYE_Y = 1.44;
+const EYE_Y = 1.46;
+const BACK_OFFSET = 0.82; // Pulls camera cleanly to back of current tile (classic EOB framing: always shows floor & left/right exits!)
+const CAMERA_PITCH = -0.072; // Gentle -4.1 deg downward gaze so floor flagstones always remain visible even nose-to-wall!
 
 // Direction vectors matching game grid: 0=North(0,-1), 1=East(1,0), 2=South(0,1), 3=West(-1,0)
 export const DIR_DX = [0, 1, 0, -1];
@@ -28,7 +30,7 @@ export class Dungeon3D {
     this.renderer.toneMappingExposure = 1.12;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(64, 4 / 3, 0.1, 45);
+    this.camera = new THREE.PerspectiveCamera(72, 4 / 3, 0.1, 45);
     this.camera.position.set(0, EYE_Y, 0);
 
     this.texLoader = new THREE.TextureLoader();
@@ -1535,8 +1537,10 @@ export class Dungeon3D {
     if (instant) {
       this.camPos.copy(this.targetPos);
       this.camYaw = this.targetYaw;
-      this.camera.position.copy(this.camPos);
-      this.camera.rotation.set(0, this.camYaw, 0, 'YXZ');
+      const bx = Math.sin(this.camYaw) * BACK_OFFSET;
+      const bz = Math.cos(this.camYaw) * BACK_OFFSET;
+      this.camera.position.set(this.camPos.x + bx, this.camPos.y, this.camPos.z + bz);
+      this.camera.rotation.set(CAMERA_PITCH, this.camYaw, 0, 'YXZ');
     }
   }
 
@@ -1583,7 +1587,10 @@ export class Dungeon3D {
     while (diff < -Math.PI) diff += Math.PI * 2;
     this.camYaw += diff * Math.min(1, dt * yawSpeed);
 
-    const renderPos = this.camPos.clone();
+    // Apply classic Eye of the Beholder pullback offset inside tile so floor flagstones & left/right exits stay visible!
+    const backX = Math.sin(this.camYaw) * BACK_OFFSET;
+    const backZ = Math.cos(this.camYaw) * BACK_OFFSET;
+    const renderPos = new THREE.Vector3(this.camPos.x + backX, this.camPos.y, this.camPos.z + backZ);
     renderPos.y += Math.sin(this.bobTimer) * (prevDist > 0.06 ? 0.055 : 0);
 
     if (this.bumpTime > 0) {
@@ -1599,13 +1606,13 @@ export class Dungeon3D {
     }
 
     this.camera.position.copy(renderPos);
-    this.camera.rotation.set(0, this.camYaw, 0, 'YXZ');
+    this.camera.rotation.set(CAMERA_PITCH, this.camYaw, 0, 'YXZ');
 
-    // Warm intimate handheld torchlight (leaves distant rooms moody & dark!)
+    // Warm intimate handheld torchlight at tile center (illuminates floor flagstones right beneath walls & side exits!)
     this.playerLight.position.set(
-      renderPos.x - Math.sin(this.camYaw) * 0.55,
-      renderPos.y + 0.2,
-      renderPos.z - Math.cos(this.camYaw) * 0.55
+      this.camPos.x - Math.sin(this.camYaw) * 0.25,
+      this.camPos.y + 0.22,
+      this.camPos.z - Math.cos(this.camYaw) * 0.25
     );
     this.playerLight.intensity = 8.2 + Math.sin(now * 8.4) * 0.65 + Math.cos(now * 14.1) * 0.35;
 
